@@ -1,0 +1,1815 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "GENZCLOUD Public Developer API",
+    "version": "0.1.0",
+    "description": "Conservative hosted Developer Beta API subset documented from the official CLI v0.2.1, JavaScript SDK v0.1.0, and public docs. Approved developers can deploy static and eligible React/Vite sites. This is not a complete platform API or server guarantee. General backend runtimes, payments, administrative, dashboard-only, direct password login and hosted GitHub import endpoints are excluded.",
+    "contact": {
+      "url": "https://genzcloud.site/"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://genzcloud.site/api",
+      "description": "Official hosted Developer Beta API. Documentation only; no browser execution."
+    }
+  ],
+  "externalDocs": {
+    "description": "GENZCLOUD developer documentation",
+    "url": "https://docs.genzcloud.site/"
+  },
+  "tags": [
+    {
+      "name": "Platform",
+      "description": "Public service check."
+    },
+    {
+      "name": "Authentication",
+      "description": "Scoped sessions and browser device login."
+    },
+    {
+      "name": "Projects",
+      "description": "Authorized project reads and creation."
+    },
+    {
+      "name": "Deployments",
+      "description": "Project deployment operations and recorded logs."
+    }
+  ],
+  "security": [
+    {
+      "scopedBearer": []
+    }
+  ],
+  "paths": {
+    "/health": {
+      "get": {
+        "tags": [
+          "Platform"
+        ],
+        "operationId": "health",
+        "summary": "Check platform health",
+        "description": "Public health route. The official clients send no authorization for this request.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                },
+                "example": {
+                  "ok": true,
+                  "version": "1.0.0",
+                  "mode": "production"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permission, developer approval, policy or browser verification may be required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "FORBIDDEN",
+                    "message": "Permission denied."
+                  }
+                }
+              },
+              "text/html": {
+                "schema": {
+                  "type": "string",
+                  "description": "An edge verification page may be returned instead of JSON."
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate-limited. Wait according to the server before retrying.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Please wait before retrying."
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Other server responses; when JSON is returned, the error envelope may provide an error code and message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "x-cli-command": "genzcloud health",
+        "x-sdk-method": "health()"
+      }
+    },
+    "/cli/device/start": {
+      "post": {
+        "tags": [
+          "Authentication"
+        ],
+        "operationId": "startDeviceLogin",
+        "summary": "Start browser device login",
+        "description": "The CLI starts a short-lived grant. Use genzcloud login, then personally approve its code on the official browser page. Do not initiate another person's grant. The API Explorer never creates grants.",
+        "security": [],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/HostedOrigin"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeviceStartRequest"
+              },
+              "example": {}
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Short-lived device authorization grant. Secret fields are intentionally absent from OpenAPI examples.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceStart"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permission, developer approval, policy or browser verification may be required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "FORBIDDEN",
+                    "message": "Permission denied."
+                  }
+                }
+              },
+              "text/html": {
+                "schema": {
+                  "type": "string",
+                  "description": "An edge verification page may be returned instead of JSON."
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate-limited. Wait according to the server before retrying.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Please wait before retrying."
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Other server responses; when JSON is returned, the error envelope may provide an error code and message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "x-cli-command": "genzcloud login",
+        "x-display-response": {
+          "deviceCode": "[PRIVATE DEVICE CODE REDACTED]",
+          "userCode": "[BROWSER CODE REDACTED]",
+          "verificationUri": "https://genzcloud.site/cli/authorize",
+          "expiresIn": 600,
+          "interval": 5
+        },
+        "x-example-redacted": true
+      }
+    },
+    "/cli/device/poll": {
+      "post": {
+        "tags": [
+          "Authentication"
+        ],
+        "operationId": "pollDeviceLogin",
+        "summary": "Poll device login status",
+        "description": "The requesting CLI polls after the prescribed interval until the user approves or the grant expires. Never share device codes or tokens, and never bypass browser consent, CAPTCHA, 2FA or rate limits. SLOW_DOWN and RATE_LIMITED responses require waiting. The API Explorer cannot poll.",
+        "security": [],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/HostedOrigin"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DevicePollRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Pending, or approved with a sensitive scoped session. The token is never included in documentation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/DevicePending"
+                    },
+                    {
+                      "$ref": "#/components/schemas/DeviceApproved"
+                    }
+                  ]
+                },
+                "example": {
+                  "status": "pending"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permission, developer approval, policy or browser verification may be required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "FORBIDDEN",
+                    "message": "Permission denied."
+                  }
+                }
+              },
+              "text/html": {
+                "schema": {
+                  "type": "string",
+                  "description": "An edge verification page may be returned instead of JSON."
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Slow polling or rate limit. Honor the server wait interval.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "SLOW_DOWN",
+                    "message": "Wait before polling again."
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Other server responses; when JSON is returned, the error envelope may provide an error code and message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "x-cli-command": "genzcloud login",
+        "x-display-request": {
+          "deviceCode": "[PRIVATE DEVICE CODE REDACTED]"
+        },
+        "x-display-response": {
+          "status": "approved",
+          "accessToken": "[SCOPED SESSION REDACTED]",
+          "expiresIn": 43200
+        },
+        "x-example-redacted": true
+      }
+    },
+    "/auth/me": {
+      "get": {
+        "tags": [
+          "Authentication"
+        ],
+        "operationId": "getCurrentUser",
+        "summary": "Read current account",
+        "description": "Returns the current authenticated account. The CLI and SDK extract the user object. A scoped session does not confer admin rights.",
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CurrentUser"
+                },
+                "example": {
+                  "user": {
+                    "id": "11111111-1111-4111-8111-111111111111",
+                    "email": "developer@example.invalid",
+                    "name": "Example developer",
+                    "role": "user"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or invalid scoped session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "UNAUTHENTICATED",
+                    "message": "Authentication required."
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permission, developer approval, policy or browser verification may be required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "FORBIDDEN",
+                    "message": "Permission denied."
+                  }
+                }
+              },
+              "text/html": {
+                "schema": {
+                  "type": "string",
+                  "description": "An edge verification page may be returned instead of JSON."
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate-limited. Wait according to the server before retrying.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Please wait before retrying."
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Other server responses; when JSON is returned, the error envelope may provide an error code and message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "x-cli-command": "genzcloud whoami",
+        "x-sdk-method": "getCurrentUser()"
+      }
+    },
+    "/auth/logout": {
+      "post": {
+        "tags": [
+          "Authentication"
+        ],
+        "operationId": "logout",
+        "summary": "Revoke current scoped session",
+        "description": "Revokes the current CLI session. The CLI clears its locally saved session after successful logout. This is a real state-changing operation outside the read-only explorer.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/HostedOrigin"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                },
+                "example": {
+                  "ok": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or invalid scoped session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "UNAUTHENTICATED",
+                    "message": "Authentication required."
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permission, developer approval, policy or browser verification may be required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "FORBIDDEN",
+                    "message": "Permission denied."
+                  }
+                }
+              },
+              "text/html": {
+                "schema": {
+                  "type": "string",
+                  "description": "An edge verification page may be returned instead of JSON."
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate-limited. Wait according to the server before retrying.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Please wait before retrying."
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Other server responses; when JSON is returned, the error envelope may provide an error code and message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "x-cli-command": "genzcloud logout"
+      }
+    },
+    "/projects/defaults": {
+      "get": {
+        "tags": [
+          "Projects"
+        ],
+        "operationId": "getProjectDefaults",
+        "summary": "Read deployment defaults",
+        "description": "Read current project defaults, including the server-enforced ZIP upload cap. Clients must query this before a ZIP upload; numerical examples are not current live values.",
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectDefaults"
+                },
+                "example": {
+                  "maxZipMb": 50
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or invalid scoped session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "UNAUTHENTICATED",
+                    "message": "Authentication required."
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permission, developer approval, policy or browser verification may be required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "FORBIDDEN",
+                    "message": "Permission denied."
+                  }
+                }
+              },
+              "text/html": {
+                "schema": {
+                  "type": "string",
+                  "description": "An edge verification page may be returned instead of JSON."
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate-limited. Wait according to the server before retrying.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Please wait before retrying."
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Other server responses; when JSON is returned, the error envelope may provide an error code and message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "x-cli-command": "genzcloud deploy --project PROJECT_UUID --zip my-site.zip",
+        "x-sdk-method": "getProjectDefaults()"
+      }
+    },
+    "/projects": {
+      "get": {
+        "tags": [
+          "Projects"
+        ],
+        "operationId": "listProjects",
+        "summary": "List authorized projects",
+        "description": "Returns only projects visible to the caller, with paginated data and total count. Official clients request 100 records per page, then continue as needed.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Page"
+          },
+          {
+            "$ref": "#/components/parameters/PageSize"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectList"
+                },
+                "example": {
+                  "data": [
+                    {
+                      "id": "11111111-1111-4111-8111-111111111111",
+                      "name": "Example website",
+                      "slug": "example-site",
+                      "kind": "static",
+                      "status": "active",
+                      "sourceKind": "zip",
+                      "defaultDomain": "example.invalid"
+                    }
+                  ],
+                  "total": 1,
+                  "page": 1,
+                  "pageSize": 100
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or invalid scoped session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "UNAUTHENTICATED",
+                    "message": "Authentication required."
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permission, developer approval, policy or browser verification may be required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "FORBIDDEN",
+                    "message": "Permission denied."
+                  }
+                }
+              },
+              "text/html": {
+                "schema": {
+                  "type": "string",
+                  "description": "An edge verification page may be returned instead of JSON."
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate-limited. Wait according to the server before retrying.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Please wait before retrying."
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Other server responses; when JSON is returned, the error envelope may provide an error code and message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "x-cli-command": "genzcloud projects list --json",
+        "x-sdk-method": "listProjects()"
+      },
+      "post": {
+        "tags": [
+          "Projects"
+        ],
+        "operationId": "createProject",
+        "summary": "Create ZIP-source project",
+        "description": "Creates a project of an eligible Developer Beta kind. Deployment is a separate request. Project names and kinds are validated by the official clients; backend runtimes and payments remain disabled.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/HostedOrigin"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateProject"
+              },
+              "example": {
+                "name": "Example website",
+                "kind": "static",
+                "sourceKind": "zip"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Project created.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Project"
+                },
+                "example": {
+                  "id": "11111111-1111-4111-8111-111111111111",
+                  "name": "Example website",
+                  "slug": "example-site",
+                  "kind": "static",
+                  "status": "active",
+                  "sourceKind": "zip",
+                  "defaultDomain": "example.invalid"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or invalid scoped session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "UNAUTHENTICATED",
+                    "message": "Authentication required."
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permission, developer approval, policy or browser verification may be required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "FORBIDDEN",
+                    "message": "Permission denied."
+                  }
+                }
+              },
+              "text/html": {
+                "schema": {
+                  "type": "string",
+                  "description": "An edge verification page may be returned instead of JSON."
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate-limited. Wait according to the server before retrying.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Please wait before retrying."
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Other server responses; when JSON is returned, the error envelope may provide an error code and message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "x-cli-command": "genzcloud projects create --name my-site --kind static",
+        "x-sdk-method": "createProject({ name, kind })"
+      }
+    },
+    "/projects/{projectId}/deployments": {
+      "get": {
+        "tags": [
+          "Deployments"
+        ],
+        "operationId": "listDeployments",
+        "summary": "List project deployments",
+        "description": "Paginated release history for an authorized project. Retention and ownership rules are enforced by the platform.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ProjectId"
+          },
+          {
+            "$ref": "#/components/parameters/Page"
+          },
+          {
+            "$ref": "#/components/parameters/PageSize"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeploymentList"
+                },
+                "example": {
+                  "data": [
+                    {
+                      "id": "22222222-2222-4222-8222-222222222222",
+                      "projectId": "11111111-1111-4111-8111-111111111111",
+                      "status": "live",
+                      "attempt": 1,
+                      "url": "https://example.invalid/",
+                      "createdAt": "2026-12-31T00:00:00Z"
+                    }
+                  ],
+                  "total": 1,
+                  "page": 1,
+                  "pageSize": 100
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or invalid scoped session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "UNAUTHENTICATED",
+                    "message": "Authentication required."
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permission, developer approval, policy or browser verification may be required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "FORBIDDEN",
+                    "message": "Permission denied."
+                  }
+                }
+              },
+              "text/html": {
+                "schema": {
+                  "type": "string",
+                  "description": "An edge verification page may be returned instead of JSON."
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate-limited. Wait according to the server before retrying.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Please wait before retrying."
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Other server responses; when JSON is returned, the error envelope may provide an error code and message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "x-cli-command": "genzcloud deployments list --project PROJECT_UUID",
+        "x-sdk-method": "listDeployments(projectId)"
+      }
+    },
+    "/projects/{projectId}/deployments/{deploymentId}": {
+      "get": {
+        "tags": [
+          "Deployments"
+        ],
+        "operationId": "getDeployment",
+        "summary": "Read deployment detail and logs",
+        "description": "Returns the deployment and, when available, recorded log entries. Official CLI logs and SDK getDeploymentLogs read this detail route; a separate dashboard SSE log stream is not part of this scoped public contract.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ProjectId"
+          },
+          {
+            "$ref": "#/components/parameters/DeploymentId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeploymentDetail"
+                },
+                "example": {
+                  "deployment": {
+                    "id": "22222222-2222-4222-8222-222222222222",
+                    "projectId": "11111111-1111-4111-8111-111111111111",
+                    "status": "live",
+                    "attempt": 1,
+                    "url": "https://example.invalid/",
+                    "createdAt": "2026-12-31T00:00:00Z"
+                  },
+                  "logs": [
+                    {
+                      "ts": "2026-12-31T00:00:00Z",
+                      "stream": "system",
+                      "step": "build",
+                      "level": "info",
+                      "line": "Example build completed."
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or invalid scoped session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "UNAUTHENTICATED",
+                    "message": "Authentication required."
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permission, developer approval, policy or browser verification may be required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "FORBIDDEN",
+                    "message": "Permission denied."
+                  }
+                }
+              },
+              "text/html": {
+                "schema": {
+                  "type": "string",
+                  "description": "An edge verification page may be returned instead of JSON."
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate-limited. Wait according to the server before retrying.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Please wait before retrying."
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Other server responses; when JSON is returned, the error envelope may provide an error code and message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "x-cli-command": "genzcloud status --project PROJECT_UUID --deployment DEPLOYMENT_UUID",
+        "x-sdk-method": "getDeployment(projectId, deploymentId) / getDeploymentLogs(projectId, deploymentId)"
+      }
+    },
+    "/projects/{projectId}/deployments/upload": {
+      "post": {
+        "tags": [
+          "Deployments"
+        ],
+        "operationId": "deployZip",
+        "summary": "Queue ZIP deployment",
+        "description": "Upload an eligible nonempty ZIP archive under the live upload cap. The multipart form field is file. This queues a real deployment; acceptance is not proof that a site is live. Do not upload secrets or untrusted files.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/HostedOrigin"
+          },
+          {
+            "$ref": "#/components/parameters/ProjectId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/ZipUpload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Deployment accepted into the queue.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeploymentAccepted"
+                },
+                "example": {
+                  "deployment": {
+                    "id": "22222222-2222-4222-8222-222222222222",
+                    "projectId": "11111111-1111-4111-8111-111111111111",
+                    "status": "queued",
+                    "attempt": 1,
+                    "url": null,
+                    "createdAt": "2026-12-31T00:00:00Z"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or invalid scoped session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "UNAUTHENTICATED",
+                    "message": "Authentication required."
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permission, developer approval, policy or browser verification may be required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "FORBIDDEN",
+                    "message": "Permission denied."
+                  }
+                }
+              },
+              "text/html": {
+                "schema": {
+                  "type": "string",
+                  "description": "An edge verification page may be returned instead of JSON."
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "ZIP exceeds the current server cap.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "ZIP_TOO_LARGE",
+                    "message": "Upload exceeds the server limit."
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate-limited. Wait according to the server before retrying.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Please wait before retrying."
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Other server responses; when JSON is returned, the error envelope may provide an error code and message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "x-cli-command": "genzcloud deploy --project PROJECT_UUID --zip my-site.zip --wait",
+        "x-sdk-method": "deployZip(projectId, zipPath)",
+        "x-display-request": {
+          "file": "[ZIP FILE: my-site.zip]"
+        }
+      }
+    },
+    "/projects/{projectId}/deployments/github": {
+      "post": {
+        "tags": [
+          "Deployments"
+        ],
+        "operationId": "deployGitHub",
+        "summary": "Queue GitHub deployment",
+        "description": "Queue a deployment from an authorized repository and branch of an existing GitHub-connected project. Connect GitHub in the official dashboard first. Hosted GitHub project import is not supported by this public contract.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/HostedOrigin"
+          },
+          {
+            "$ref": "#/components/parameters/ProjectId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GitHubDeploy"
+              },
+              "example": {
+                "repo": "owner/repo",
+                "branch": "main"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Deployment accepted into the queue.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeploymentAccepted"
+                },
+                "example": {
+                  "deployment": {
+                    "id": "22222222-2222-4222-8222-222222222222",
+                    "projectId": "11111111-1111-4111-8111-111111111111",
+                    "status": "queued",
+                    "attempt": 1,
+                    "url": null,
+                    "createdAt": "2026-12-31T00:00:00Z"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or invalid scoped session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "UNAUTHENTICATED",
+                    "message": "Authentication required."
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permission, developer approval, policy or browser verification may be required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "FORBIDDEN",
+                    "message": "Permission denied."
+                  }
+                }
+              },
+              "text/html": {
+                "schema": {
+                  "type": "string",
+                  "description": "An edge verification page may be returned instead of JSON."
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate-limited. Wait according to the server before retrying.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Please wait before retrying."
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Other server responses; when JSON is returned, the error envelope may provide an error code and message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "x-cli-command": "genzcloud deploy --project PROJECT_UUID --repo owner/repo --branch main --wait",
+        "x-sdk-method": "deployGitHub(projectId, { repo, branch })"
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "scopedBearer": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "GENZCLOUD scoped CLI JWT",
+        "description": "Use an authorized scoped GENZCLOUD CLI-issued token, valid for up to 12 hours. Do not use GitHub PATs, regular browser bearer tokens or extracted cookies. Never enter credentials into this read-only explorer."
+      }
+    },
+    "parameters": {
+      "HostedOrigin": {
+        "name": "Origin",
+        "in": "header",
+        "required": true,
+        "description": "Hosted machine requests with non-GET methods use the API origin. The official CLI/SDK set this automatically; do not spoof or bypass browser security checks.",
+        "schema": {
+          "type": "string",
+          "const": "https://genzcloud.site"
+        }
+      },
+      "ProjectId": {
+        "name": "projectId",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "example": "11111111-1111-4111-8111-111111111111"
+      },
+      "DeploymentId": {
+        "name": "deploymentId",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "example": "22222222-2222-4222-8222-222222222222"
+      },
+      "Page": {
+        "name": "page",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "example": 1
+      },
+      "PageSize": {
+        "name": "pageSize",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "example": 100
+      }
+    },
+    "schemas": {
+      "Health": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "string"
+          },
+          "mode": {
+            "type": "string",
+            "description": "Server mode, if present."
+          }
+        },
+        "required": [
+          "ok"
+        ]
+      },
+      "Error": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              },
+              "details": {}
+            },
+            "required": [
+              "code"
+            ]
+          }
+        },
+        "required": [
+          "error"
+        ]
+      },
+      "Ok": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok"
+        ]
+      },
+      "User": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "name": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "email"
+        ]
+      },
+      "CurrentUser": {
+        "type": "object",
+        "properties": {
+          "user": {
+            "$ref": "#/components/schemas/User"
+          },
+          "subscription": {
+            "type": "object",
+            "properties": {},
+            "description": "Additional subscription fields may be included; not defined by this public subset."
+          }
+        },
+        "required": [
+          "user"
+        ]
+      },
+      "ProjectDefaults": {
+        "type": "object",
+        "properties": {
+          "maxZipMb": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": "Current server upload cap in MiB, checked by the CLI and SDK."
+          }
+        },
+        "required": [
+          "maxZipMb"
+        ]
+      },
+      "Project": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "sourceKind": {
+            "type": "string"
+          },
+          "defaultDomain": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "CreateProject": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 48
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "html",
+              "static",
+              "react-vite",
+              "auto"
+            ]
+          },
+          "sourceKind": {
+            "type": "string",
+            "const": "zip"
+          }
+        },
+        "required": [
+          "name",
+          "kind",
+          "sourceKind"
+        ],
+        "additionalProperties": false
+      },
+      "ProjectList": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Project"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "pageSize": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "data",
+          "total"
+        ]
+      },
+      "Deployment": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "projectId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "attempt": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "status": {
+            "type": "string",
+            "description": "Known deployment statuses include queued, building, deploying, live, failed, canceled, rolled_back and stopped. Clients must handle unfamiliar values safely."
+          },
+          "url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uri"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "status"
+        ]
+      },
+      "DeploymentList": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Deployment"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "pageSize": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "data",
+          "total"
+        ]
+      },
+      "DeploymentLog": {
+        "type": "object",
+        "properties": {
+          "ts": {
+            "type": "string"
+          },
+          "stream": {
+            "type": "string"
+          },
+          "step": {
+            "type": "string"
+          },
+          "level": {
+            "type": "string"
+          },
+          "line": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "line"
+        ]
+      },
+      "DeploymentDetail": {
+        "type": "object",
+        "properties": {
+          "deployment": {
+            "$ref": "#/components/schemas/Deployment"
+          },
+          "project": {
+            "$ref": "#/components/schemas/Project"
+          },
+          "logs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DeploymentLog"
+            }
+          }
+        },
+        "required": [
+          "deployment"
+        ]
+      },
+      "DeploymentAccepted": {
+        "type": "object",
+        "properties": {
+          "deployment": {
+            "$ref": "#/components/schemas/Deployment"
+          }
+        },
+        "required": [
+          "deployment"
+        ]
+      },
+      "ZipUpload": {
+        "type": "object",
+        "properties": {
+          "file": {
+            "type": "string",
+            "format": "binary",
+            "description": "Nonempty ZIP archive; exclude dependency folders, secrets and .git. Current cap comes from GET /projects/defaults."
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "additionalProperties": false
+      },
+      "GitHubDeploy": {
+        "type": "object",
+        "properties": {
+          "repo": {
+            "type": "string",
+            "pattern": "^[\\w.-]+\\/[\\w.-]+$",
+            "description": "An authorized owner/repository."
+          },
+          "branch": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9._/-]{1,100}$"
+          }
+        },
+        "required": [
+          "repo",
+          "branch"
+        ],
+        "additionalProperties": false
+      },
+      "DeviceStartRequest": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "DeviceStart": {
+        "type": "object",
+        "properties": {
+          "deviceCode": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{43}$",
+            "description": "Private, one-time code for the requesting CLI only. Never print or share it."
+          },
+          "userCode": {
+            "type": "string",
+            "pattern": "^[A-Z2-9]{5}-[A-Z2-9]{5}$",
+            "description": "Short code to enter personally on the official verification page."
+          },
+          "verificationUri": {
+            "type": "string",
+            "format": "uri"
+          },
+          "expiresIn": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 600,
+            "description": "Grant lifetime in seconds."
+          },
+          "interval": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Server polling interval in seconds; CLI clamps to at least five."
+          }
+        },
+        "required": [
+          "deviceCode",
+          "userCode",
+          "verificationUri",
+          "expiresIn",
+          "interval"
+        ]
+      },
+      "DevicePollRequest": {
+        "type": "object",
+        "properties": {
+          "deviceCode": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{43}$",
+            "description": "Private device code from the requesting terminal."
+          }
+        },
+        "required": [
+          "deviceCode"
+        ],
+        "additionalProperties": false
+      },
+      "DevicePending": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "pending"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "DeviceApproved": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "approved"
+          },
+          "accessToken": {
+            "type": "string",
+            "description": "Sensitive scoped CLI bearer credential. Never expose it in documentation or frontend code.",
+            "pattern": "^gzc_cli_[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$"
+          },
+          "expiresIn": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 43200
+          }
+        },
+        "required": [
+          "status",
+          "accessToken"
+        ]
+      }
+    }
+  }
+}
