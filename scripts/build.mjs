@@ -1,0 +1,10 @@
+import {mkdir,readFile,writeFile,cp} from "node:fs/promises";
+import {fileURLToPath} from "node:url";
+import path from "node:path";
+const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),".."), dist=path.join(root,"dist");
+const source=await readFile(path.join(root,"openapi.json"),"utf8"), spec=JSON.parse(source);
+await mkdir(dist,{recursive:true});
+await cp(path.join(root,"site"),dist,{recursive:true});
+await writeFile(path.join(dist,"openapi.json"),source);
+await writeFile(path.join(dist,"spec-data.js"),"window.GENZCLOUD_OPENAPI="+JSON.stringify(spec).replace(/</g,"\\u003c")+";\n");
+console.log("Built offline API Explorer with "+Object.values(spec.paths).reduce((n,p)=>n+Object.keys(p).length,0)+" documented operations.");
